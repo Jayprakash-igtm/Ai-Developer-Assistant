@@ -672,17 +672,24 @@ export default function Dashboard() {
       if (!analytics) return;
       try {
         setLoadingAI(true);
+
+        const tokenRes = await fetch("/api/get-token");
+        const tokenData = await tokenRes.json();
+        if (!tokenData.token) return;
+
         const res = await fetch("/api/ai-insights", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json",
+              Authorization: `Bearer ${tokenData.token}` 
+           }, 
           body: JSON.stringify(analytics),
         });
         let data;
         try { data = await res.json(); } catch { console.error("Invalid JSON response"); return; }
         if (!res.ok) { console.error(data); return; }
-        const insightsArray = data.insights
-          ?.split("\n")
-          .filter((line: string) => line.trim() !== "");
+        const insightsArray = data?.insights
+  ? data.insights.split("\n").filter((line: string) => line.trim() !== "")
+  : [];
         setAiInsights(insightsArray || []);
       } catch (err) {
         console.error("AI error:", err);
@@ -771,7 +778,7 @@ export default function Dashboard() {
   const statCards = [
     { label: "Today Coding", value: formatTime(todayStats?.activeTime), valueColor: colors.textPrimary },
     { label: "Today Idle", value: formatTime(todayStats?.idleTime), valueColor: "#F87171" },
-    { label: "Streak", value: `${analytics?.streak || 0} Days 🔥`, valueColor: colors.textPrimary },
+    { label: "Streak", value: `${analytics?.streak || 0} Days `, valueColor: colors.textPrimary },
     { label: "Productivity", value: `${analytics?.productivity || 0}%`, valueColor: "#34D399" },
   ];
 
@@ -873,7 +880,7 @@ export default function Dashboard() {
                   onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#0a1625")}
                   onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                 >
-                  🐙 GitHub:{" "}
+                   GitHub:{" "}
                   <span style={{ color: githubConnected ? "#34D399" : "#F87171", fontWeight: 500 }}>
                     {githubConnected ? "Connected" : "Not Connected"}
                   </span>
@@ -994,7 +1001,32 @@ export default function Dashboard() {
           </div>
 
           {/* GitHub Activity */}
-          <div className="lg:col-span-2" style={cardStyle}>
+          {/* GitHub Activity */}
+<div className="lg:col-span-2" style={cardStyle}>
+  <h3
+    className="font-semibold mb-3 text-sm"
+    style={{ color: colors.textPrimary }}
+  >
+     GitHub Activity
+  </h3>
+
+  <p
+    className="text-sm"
+    style={{ color: colors.textMuted }}
+  >
+    No activity for today
+  </p>
+</div>
+          
+
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+{/* <div className="lg:col-span-2" style={cardStyle}>
             <h3 className="font-semibold mb-3 text-sm" style={{ color: colors.textPrimary }}>
               🐙 GitHub Activity
             </h3>
@@ -1015,10 +1047,4 @@ export default function Dashboard() {
             ) : (
               <p className="text-sm" style={{ color: colors.textMuted }}>No GitHub activity</p>
             )}
-          </div>
-
-        </div>
-      </div>
-    </div>
-  );
-}
+          </div> */}
